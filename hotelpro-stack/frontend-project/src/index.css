@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { font-family: Inter, system-ui, sans-serif; }
+h1, h2, h3, .font-display { font-family: "Playfair Display", serif; letter-spacing: -0.02em; }
+
+.glass { background: rgba(255,255,255,0.78); backdrop-filter: blur(16px) saturate(140%); }
+.gold-text {
+  background: linear-gradient(135deg,#e6c068,#b88a32);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.transition-smooth { transition: all .35s cubic-bezier(.4,0,.2,1); }
