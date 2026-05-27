@@ -22,10 +22,10 @@ export default function ResetPassword() {
 
   return (
     <AuthShell title="Set a new password" subtitle="Paste your reset token and choose a new password."
-      footer={<Link to="/login" className="font-semibold text-teal-900 underline-offset-4 hover:underline">Back to sign in</Link>}>
+      footer={<Link to="/login" className="font-semibold text-gold-400 underline-offset-4 hover:underline">Back to sign in</Link>}>
       <form onSubmit={submit} className="space-y-4">
-        <Input label="Reset token" required value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} />
-        <Input label="New password" type="password" minLength={6} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        <Input label="Reset token" theme="dark" required value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} />
+        <Input label="New password" type="password" theme="dark" minLength={6} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <Button type="submit" loading={loading} className="w-full" size="lg">Update password</Button>
       </form>
     </AuthShell>

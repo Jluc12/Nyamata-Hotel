@@ -7,23 +7,29 @@ export function Button({ as: As = "button", variant = "primary", size = "md", cl
     primary: "bg-gold-gradient text-teal-900 shadow-gold hover:brightness-105",
     teal: "bg-teal-800 text-cream-50 hover:bg-teal-700 shadow-soft",
     outline: "border border-teal-800/20 bg-white text-teal-900 hover:bg-cream-100",
+    "outline-light": "border border-cream-50/20 bg-transparent text-cream-50 hover:bg-cream-50/10",
     ghost: "text-teal-900 hover:bg-cream-100",
     danger: "bg-red-600 text-white hover:bg-red-500",
   };
   return (
-    <As className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...p}>
+    <As className={`${base} ${sizes[size]} ${variants[variant] || variants.primary} ${className}`} {...p}>
       {loading && <Loader2 className="h-4 w-4 animate-spin" />} {children}
     </As>
   );
 }
 
-export function Input({ label, error, className = "", ...p }) {
+export function Input({ label, error, className = "", theme, ...p }) {
+  const dark = theme === "dark";
   return (
     <label className="block">
-      {label && <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-teal-800/70">{label}</span>}
+      {label && <span className={`mb-1.5 block text-xs font-semibold uppercase tracking-wider ${dark ? "text-cream-50/60" : "text-teal-800/70"}`}>{label}</span>}
       <input {...p}
-        className={`w-full h-11 rounded-xl border border-teal-800/15 bg-white px-4 text-sm text-teal-900 placeholder-teal-800/40 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30 outline-none ${className}`} />
-      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
+        className={`w-full h-11 rounded-xl border px-4 text-sm outline-none transition-smooth focus:ring-2 ${
+          dark
+            ? "border-cream-50/15 bg-teal-900/60 text-cream-50 placeholder-cream-50/30 focus:border-gold-500 focus:ring-gold-500/30 backdrop-blur-sm"
+            : "border-teal-800/15 bg-white text-teal-900 placeholder-teal-800/40 focus:border-gold-500 focus:ring-gold-500/30"
+        } ${className}`} />
+      {error && <span className="mt-1 block text-xs text-red-400">{error}</span>}
     </label>
   );
 }

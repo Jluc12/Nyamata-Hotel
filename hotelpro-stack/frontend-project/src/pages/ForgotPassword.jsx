@@ -22,16 +22,16 @@ export default function ForgotPassword() {
 
   return (
     <AuthShell title="Reset password" subtitle="Enter your email and we'll create a reset token."
-      footer={<Link to="/login" className="font-semibold text-teal-900 underline-offset-4 hover:underline">Back to sign in</Link>}>
+      footer={<Link to="/login" className="font-semibold text-gold-400 underline-offset-4 hover:underline">Back to sign in</Link>}>
       <form onSubmit={submit} className="space-y-4">
-        <Input label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input label="Email" type="email" theme="dark" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Button type="submit" loading={loading} className="w-full" size="lg">Send reset token</Button>
       </form>
       {token && (
-        <div className="mt-6 rounded-xl border border-gold-500/30 bg-cream-100 p-4 text-xs">
-          <div className="mb-1 font-semibold text-teal-900">Dev reset token (copy this)</div>
-          <code className="block break-all text-teal-800">{token}</code>
-          <Link to={`/reset-password?token=${token}`} className="mt-2 inline-block font-semibold text-gold-600">Open reset page →</Link>
+        <div className="mt-6 rounded-xl border border-gold-500/30 bg-teal-900/60 p-4 text-xs backdrop-blur-sm">
+          <div className="mb-1 font-semibold text-gold-400">Dev reset token (copy this)</div>
+          <code className="block break-all text-cream-50/80">{token}</code>
+          <Link to={`/reset-password?token=${token}`} className="mt-2 inline-block font-semibold text-gold-500">Open reset page →</Link>
         </div>
       )}
     </AuthShell>
