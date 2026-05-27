@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import compression from "compression";
 import morgan from "morgan";
 import { connectDB } from "./src/config/db.js";
 
@@ -18,9 +19,11 @@ import stockMovementRoutes from "./src/routes/stockMovements.routes.js";
 import employeeRoutes from "./src/routes/employees.routes.js";
 import payrollRoutes from "./src/routes/payrolls.routes.js";
 import dashboardRoutes from "./src/routes/dashboard.routes.js";
+import notificationRoutes from "./src/routes/notifications.routes.js";
 
 const app = express();
 
+app.use(compression());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(",") || "*", credentials: true }));
 app.use(express.json({ limit: "2mb" }));
 app.use(morgan("dev"));
@@ -41,6 +44,7 @@ app.use("/api/stock-movements", stockMovementRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/payrolls", payrollRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

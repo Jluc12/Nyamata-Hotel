@@ -54,7 +54,7 @@ function Suppliers() {
       searchKeys={["supplierName","phone"]}
       defaultValue={{ supplierName:"", phone:"" }}
       columns={[ { key:"supplierName", label:"Supplier"}, { key:"phone", label:"Phone"} ]}
-      fields={[ { key:"supplierName", label:"Supplier name", required:true }, { key:"phone", label:"Phone" } ]}
+      fields={[ { key:"supplierName", label:"Supplier name", required:true, rules:{name:true} }, { key:"phone", label:"Phone", rules:{phone:true} } ]}
     />
   );
 }

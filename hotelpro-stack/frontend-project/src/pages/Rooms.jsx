@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { BedDouble, CalendarCheck, Plus, Pencil, Trash2, Printer } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../lib/api.js";
@@ -6,6 +6,7 @@ import { Button, Card, Input, Modal, Badge, EmptyState } from "../components/ui.
 import ResourcePage from "../components/ResourcePage.jsx";
 import { rwf, fmtDate } from "../lib/format.js";
 import { printHTML } from "../lib/print.js";
+import { validateForm, formatPhone } from "../lib/validate.js";
 
 export default function Rooms() {
   const [tab, setTab] = useState("bookings");
@@ -49,22 +50,32 @@ function BookingsList() {
   const [rows, setRows] = useState([]); const [rooms, setRooms] = useState([]);
   const [open, setOpen] = useState(false); const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
+  const [errs, setErrs] = useState({});
   const [saving, setSaving] = useState(false);
 
-  const load = () => {
+  const load = useCallback(() => {
     api.get("/room-bookings").then(({ data }) => setRows(data));
     api.get("/rooms").then(({ data }) => setRooms(data));
-  };
-  useEffect(load, []);
+  }, []);
 
-  const openCreate = () => { setEditing(null); setForm({ guestName:"", guestPhone:"", roomId:"", checkIn:"", checkOut:"", totalAmount:0, amountPaid:0, receivedBy:"" }); setOpen(true); };
-  const openEdit = (r) => { setEditing(r); setForm({ ...r, checkIn: r.checkIn?.slice(0,10), checkOut: r.checkOut?.slice(0,10) }); setOpen(true); };
+  useEffect(() => { load(); }, [load]);
+
+  const openCreate = () => { setEditing(null); setErrs({}); setForm({ guestName:"", guestPhone:"", roomId:"", checkIn:"", checkOut:"", totalAmount:0, amountPaid:0, receivedBy:"" }); setOpen(true); };
+  const openEdit = (r) => { setEditing(r); setErrs({}); setForm({ ...r, checkIn: r.checkIn?.slice(0,10), checkOut: r.checkOut?.slice(0,10) }); setOpen(true); };
 
   const submit = async (e) => {
-    e.preventDefault(); setSaving(true);
+    e.preventDefault();
+    const e2 = validateForm([
+      { key: "guestName", label: "Guest name", rules: { required: true, name: true } },
+      { key: "guestPhone", label: "Guest phone", rules: { phone: true } },
+      { key: "receivedBy", label: "Received by", rules: { name: true } },
+    ], form);
+    setErrs(e2);
+    if (Object.keys(e2).length) return;
+    setSaving(true);
     try {
       const room = rooms.find((x) => x._id === form.roomId);
-      const payload = { ...form, roomNumber: room?.roomNumber };
+      const payload = { ...form, guestPhone: formatPhone(form.guestPhone), roomNumber: room?.roomNumber };
       if (editing) await api.put(`/room-bookings/${editing._id}`, payload);
       else await api.post("/room-bookings", payload);
       toast.success("Saved"); setOpen(false); load();
@@ -125,15 +136,15 @@ function BookingsList() {
       <Modal open={open} onClose={() => setOpen(false)} title={editing?"Edit booking":"New booking"} wide
         footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={submit} loading={saving}>Save</Button></>}>
         <form onSubmit={submit} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Input label="Guest name" required value={form.guestName||""} onChange={(e)=>setForm({...form,guestName:e.target.value})} />
-          <Input label="Guest phone" value={form.guestPhone||""} onChange={(e)=>setForm({...form,guestPhone:e.target.value})} />
+          <Input label="Guest name" required value={form.guestName||""} error={errs.guestName} onChange={(e)=>setForm({...form,guestName:e.target.value})} />
+          <Input label="Guest phone" value={form.guestPhone||""} error={errs.guestPhone} onChange={(e)=>setForm({...form,guestPhone:e.target.value})} placeholder="07XXXXXXXX" />
           <label><span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-teal-800/70">Room</span>
             <select value={form.roomId||""} onChange={(e)=>setForm({...form,roomId:e.target.value})} className="h-11 w-full rounded-xl border border-teal-800/15 bg-white px-3 text-sm">
               <option value="">— Select —</option>
               {rooms.map((r) => <option key={r._id} value={r._id}>{r.roomNumber} · {r.roomType} · {rwf(r.pricePerNight)}</option>)}
             </select>
           </label>
-          <Input label="Received by" value={form.receivedBy||""} onChange={(e)=>setForm({...form,receivedBy:e.target.value})} />
+          <Input label="Received by" value={form.receivedBy||""} error={errs.receivedBy} onChange={(e)=>setForm({...form,receivedBy:e.target.value})} />
           <Input label="Check-in" type="date" required value={form.checkIn||""} onChange={(e)=>setForm({...form,checkIn:e.target.value})} />
           <Input label="Check-out" type="date" required value={form.checkOut||""} onChange={(e)=>setForm({...form,checkOut:e.target.value})} />
           <Input label="Total amount (RWF)" type="number" value={form.totalAmount||0} onChange={(e)=>setForm({...form,totalAmount:Number(e.target.value)})} />

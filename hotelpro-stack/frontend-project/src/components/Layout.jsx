@@ -1,7 +1,8 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { Hotel, LayoutDashboard, BedDouble, UtensilsCrossed, Presentation, Boxes, Users2, UserCircle, LogOut, Menu, X, ChevronRight, Sparkles, Bell } from "lucide-react";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { Hotel, LayoutDashboard, BedDouble, UtensilsCrossed, Presentation, Boxes, Users2, UserCircle, LogOut, Menu, X, ChevronRight, Sparkles, Bell, CheckCheck, CalendarCheck, ShoppingCart, ArrowDownCircle, Wallet } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
+import api from "../lib/api.js";
 
 const nav = [
   { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -12,13 +13,35 @@ const nav = [
   { to: "/app/payroll", label: "Payroll", icon: Users2 },
 ];
 
+const typeIcons = { booking: CalendarCheck, order: ShoppingCart, stock: ArrowDownCircle, payroll: Wallet };
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const navTo = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState([]);
+  const [unread, setUnread] = useState(0);
+
   const current = nav.find((n) => pathname.startsWith(n.to));
-  const initials = (user?.fullName || user?.email || "U").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  const initials = useMemo(() => (user?.fullName || user?.email || "U").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase(), [user]);
+
+  const loadNotifs = useCallback(() => {
+    api.get("/notifications").then(({ data }) => { setNotifs(data.notifications); setUnread(data.unread); }).catch(() => {});
+  }, []);
+
+  useEffect(() => { loadNotifs(); const t = setInterval(loadNotifs, 30000); return () => clearInterval(t); }, [loadNotifs]);
+
+  const markRead = async (id) => {
+    await api.put(`/notifications/${id}/read`);
+    loadNotifs();
+  };
+
+  const markAllRead = async () => {
+    await api.put("/notifications/read-all");
+    loadNotifs();
+  };
 
   return (
     <div className="min-h-screen bg-cream-50">
@@ -82,11 +105,44 @@ export default function Layout() {
                 <Sparkles className="h-3.5 w-3.5 text-gold-500" />
                 <span>{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</span>
               </div>
-              <button className="grid h-9 w-9 place-items-center rounded-full border border-teal-800/15 bg-white text-teal-800/70 hover:text-teal-900"><Bell className="h-4 w-4" /></button>
+              <div className="relative">
+                <button onClick={() => setNotifOpen((v) => !v)} className="grid h-9 w-9 place-items-center rounded-full border border-teal-800/15 bg-white text-teal-800/70 hover:text-teal-900 relative">
+                  <Bell className="h-4 w-4" />
+                  {unread > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white leading-none">{unread}</span>}
+                </button>
+                {notifOpen && (
+                  <div className="absolute right-0 top-11 z-50 w-80 rounded-2xl border border-teal-800/10 bg-white shadow-elegant">
+                    <div className="flex items-center justify-between border-b border-teal-800/10 px-4 py-3">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-teal-800/70">Notifications</span>
+                      {unread > 0 && <button onClick={markAllRead} className="flex items-center gap-1 text-xs font-semibold text-gold-600 hover:text-gold-700"><CheckCheck className="h-3 w-3" /> Mark all read</button>}
+                    </div>
+                    <div className="max-h-72 overflow-y-auto">
+                      {notifs.length === 0 ? (
+                        <div className="px-4 py-8 text-center text-sm text-teal-800/60">No notifications yet</div>
+                      ) : notifs.map((n) => {
+                        const TypeIcon = typeIcons[n.type] || Bell;
+                        return (
+                          <button key={n._id} onClick={() => { if (!n.read) markRead(n._id); if (n.link) navTo(n.link); setNotifOpen(false); }}
+                            className={`flex w-full items-start gap-3 px-4 py-3 text-left text-sm transition-smooth hover:bg-cream-50 ${!n.read ? "bg-cream-50/80" : ""}`}>
+                            <div className={`mt-0.5 grid h-7 w-7 place-items-center rounded-lg ${!n.read ? "bg-gold-gradient text-teal-900" : "bg-cream-100 text-teal-800/60"}`}>
+                              <TypeIcon className="h-3.5 w-3.5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className={`truncate ${!n.read ? "font-semibold" : ""}`}>{n.title}</div>
+                              {n.message && <div className="truncate text-xs text-teal-800/60">{n.message}</div>}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
               <Link to="/app/profile" className="grid h-9 w-9 place-items-center rounded-full bg-teal-800 text-sm font-semibold text-cream-50"><UserCircle className="h-4 w-4" /></Link>
             </div>
           </div>
         </header>
+        {notifOpen && <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />}
         <main className="p-6 lg:p-8"><Outlet /></main>
       </div>
     </div>

@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Plus, Pencil, Trash2, Search, Printer } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../lib/api.js";
 import { Button, Card, Input, Modal, Badge, EmptyState } from "./ui.jsx";
+import { validateForm, formatPhone } from "../lib/validate.js";
 
 export default function ResourcePage({
   title, subtitle, icon, endpoint, columns, fields, defaultValue = {},
-  searchKeys = [], renderRow, badge, onPrint,
+  searchKeys = [], renderRow, badge, onPrint, validationRules,
 }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -14,6 +15,7 @@ export default function ResourcePage({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(defaultValue);
+  const [errs, setErrs] = useState({});
   const [saving, setSaving] = useState(false);
 
   const load = () => {
@@ -22,18 +24,27 @@ export default function ResourcePage({
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
-  const filtered = q
+  const filtered = useMemo(() => q
     ? rows.filter((r) => searchKeys.some((k) => String(r[k] ?? "").toLowerCase().includes(q.toLowerCase())))
-    : rows;
+    : rows
+  , [rows, q, searchKeys]);
 
-  const openCreate = () => { setEditing(null); setForm(defaultValue); setOpen(true); };
-  const openEdit = (r) => { setEditing(r); setForm({ ...defaultValue, ...r }); setOpen(true); };
+  const openCreate = () => { setEditing(null); setErrs({}); setForm(defaultValue); setOpen(true); };
+  const openEdit = (r) => { setEditing(r); setErrs({}); setForm({ ...defaultValue, ...r }); setOpen(true); };
 
   const submit = async (e) => {
-    e.preventDefault(); setSaving(true);
+    e.preventDefault();
+    const e2 = validateForm(fields, form);
+    setErrs(e2);
+    if (Object.keys(e2).length) return;
+    setSaving(true);
     try {
-      if (editing) await api.put(`${endpoint}/${editing._id}`, form);
-      else await api.post(endpoint, form);
+      let payload = form;
+      for (const f of fields) {
+        if (f.rules?.phone) payload = { ...payload, [f.key]: formatPhone(form[f.key]) };
+      }
+      if (editing) await api.put(`${endpoint}/${editing._id}`, payload);
+      else await api.post(endpoint, payload);
       toast.success(editing ? "Updated" : "Created"); setOpen(false); load();
     } catch (err) { toast.error(err?.response?.data?.error || "Save failed"); }
     finally { setSaving(false); }
@@ -126,6 +137,7 @@ export default function ResourcePage({
             return (
               <Input key={f.key} label={f.label} type={f.type || "text"} required={f.required}
                 value={form[f.key] ?? ""}
+                error={errs[f.key]}
                 onChange={(e) => setForm({ ...form, [f.key]: f.type === "number" ? Number(e.target.value) : e.target.value })}
                 className={f.full ? "md:col-span-2" : ""} />
             );

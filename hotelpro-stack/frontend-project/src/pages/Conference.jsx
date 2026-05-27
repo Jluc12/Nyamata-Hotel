@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Presentation, CalendarCheck, Plus, Pencil, Trash2, Printer } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../lib/api.js";
@@ -6,6 +6,7 @@ import { Button, Card, Input, Modal, Badge, EmptyState } from "../components/ui.
 import ResourcePage from "../components/ResourcePage.jsx";
 import { rwf, fmtDate } from "../lib/format.js";
 import { printHTML } from "../lib/print.js";
+import { validateForm, formatPhone } from "../lib/validate.js";
 
 export default function Conference() {
   const [tab, setTab] = useState("bookings");
@@ -34,7 +35,7 @@ function Halls() {
       ]}
       badge={(r)=> r.status==="Available"?{tone:"success",label:"Available"}:r.status==="Booked"?{tone:"gold",label:"Booked"}:{tone:"warning",label:r.status}}
       fields={[
-        { key:"hallName", label:"Hall name", required:true },
+        { key:"hallName", label:"Hall name", required:true, rules:{name:true} },
         { key:"capacity", label:"Capacity", type:"number", required:true },
         { key:"pricePerDay", label:"Price / day (RWF)", type:"number", required:true },
         { key:"status", label:"Status", type:"select", options:["Available","Booked","Maintenance"] },
@@ -47,19 +48,28 @@ function Bookings() {
   const [rows,setRows] = useState([]); const [halls,setHalls] = useState([]);
   const [open,setOpen] = useState(false); const [editing,setEditing] = useState(null);
   const [form,setForm] = useState({});
+  const [errs, setErrs] = useState({});
   const [saving,setSaving] = useState(false);
 
-  const load = () => { api.get("/hall-bookings").then(({data})=>setRows(data)); api.get("/halls").then(({data})=>setHalls(data)); };
-  useEffect(load,[]);
+  const load = useCallback(() => { api.get("/hall-bookings").then(({data})=>setRows(data)); api.get("/halls").then(({data})=>setHalls(data)); }, []);
+  useEffect(() => { load(); }, [load]);
 
-  const openCreate = () => { setEditing(null); setForm({ customerName:"", customerPhone:"", hallId:"", bookingDate:"", durationDays:1, totalAmount:0, amountPaid:0, receivedBy:"" }); setOpen(true); };
-  const openEdit = (r) => { setEditing(r); setForm({ ...r, bookingDate: r.bookingDate?.slice(0,10) }); setOpen(true); };
+  const openCreate = () => { setEditing(null); setErrs({}); setForm({ customerName:"", customerPhone:"", hallId:"", bookingDate:"", durationDays:1, totalAmount:0, amountPaid:0, receivedBy:"" }); setOpen(true); };
+  const openEdit = (r) => { setEditing(r); setErrs({}); setForm({ ...r, bookingDate: r.bookingDate?.slice(0,10) }); setOpen(true); };
 
   const submit = async (e) => {
-    e.preventDefault(); setSaving(true);
+    e.preventDefault();
+    const e2 = validateForm([
+      { key: "customerName", label: "Customer name", rules: { required: true, name: true } },
+      { key: "customerPhone", label: "Phone", rules: { phone: true } },
+      { key: "receivedBy", label: "Received by", rules: { name: true } },
+    ], form);
+    setErrs(e2);
+    if (Object.keys(e2).length) return;
+    setSaving(true);
     try {
       const hall = halls.find(h=>h._id===form.hallId);
-      const payload = { ...form, hallName: hall?.hallName };
+      const payload = { ...form, customerPhone: formatPhone(form.customerPhone), hallName: hall?.hallName };
       if (editing) await api.put(`/hall-bookings/${editing._id}`, payload);
       else await api.post("/hall-bookings", payload);
       toast.success("Saved"); setOpen(false); load();
@@ -115,15 +125,15 @@ function Bookings() {
       <Modal open={open} onClose={()=>setOpen(false)} title={editing?"Edit booking":"New booking"} wide
         footer={<><Button variant="ghost" onClick={()=>setOpen(false)}>Cancel</Button><Button onClick={submit} loading={saving}>Save</Button></>}>
         <form onSubmit={submit} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Input label="Customer" required value={form.customerName||""} onChange={(e)=>setForm({...form,customerName:e.target.value})}/>
-          <Input label="Phone" value={form.customerPhone||""} onChange={(e)=>setForm({...form,customerPhone:e.target.value})}/>
+          <Input label="Customer" required value={form.customerName||""} error={errs.customerName} onChange={(e)=>setForm({...form,customerName:e.target.value})}/>
+          <Input label="Phone" value={form.customerPhone||""} error={errs.customerPhone} onChange={(e)=>setForm({...form,customerPhone:e.target.value})} placeholder="07XXXXXXXX"/>
           <label><span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-teal-800/70">Hall</span>
             <select value={form.hallId||""} onChange={(e)=>setForm({...form,hallId:e.target.value})} className="h-11 w-full rounded-xl border border-teal-800/15 bg-white px-3 text-sm">
               <option value="">— Select —</option>
               {halls.map(h=><option key={h._id} value={h._id}>{h.hallName} · cap {h.capacity} · {rwf(h.pricePerDay)}/day</option>)}
             </select>
           </label>
-          <Input label="Received by" value={form.receivedBy||""} onChange={(e)=>setForm({...form,receivedBy:e.target.value})}/>
+          <Input label="Received by" value={form.receivedBy||""} error={errs.receivedBy} onChange={(e)=>setForm({...form,receivedBy:e.target.value})}/>
           <Input label="Date" type="date" required value={form.bookingDate||""} onChange={(e)=>setForm({...form,bookingDate:e.target.value})}/>
           <Input label="Duration (days)" type="number" min="1" value={form.durationDays||1} onChange={(e)=>setForm({...form,durationDays:Number(e.target.value)})}/>
           <Input label="Total (RWF)" type="number" value={form.totalAmount||0} onChange={(e)=>setForm({...form,totalAmount:Number(e.target.value)})}/>

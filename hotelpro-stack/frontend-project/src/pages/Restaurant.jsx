@@ -35,7 +35,7 @@ function Menu() {
       ]}
       fields={[
         { key: "itemCode", label: "Item code", required: true },
-        { key: "itemName", label: "Item name", required: true },
+        { key: "itemName", label: "Item name", required: true, rules: { name: true } },
         { key: "category", label: "Category", type: "select", options: ["Food","Drink","Dessert","Special"] },
         { key: "unitPrice", label: "Unit price (RWF)", type: "number", required: true },
       ]}

@@ -33,9 +33,9 @@ function Employees() {
         { key:"basicSalary", label:"Basic salary", render:(r)=>rwf(r.basicSalary) },
       ]}
       fields={[
-        { key:"fullName", label:"Full name", required:true },
+        { key:"fullName", label:"Full name", required:true, rules:{name:true} },
         { key:"position", label:"Position" },
-        { key:"phone", label:"Phone" },
+        { key:"phone", label:"Phone", rules:{phone:true} },
         { key:"basicSalary", label:"Basic salary (RWF)", type:"number", required:true },
       ]}
     />

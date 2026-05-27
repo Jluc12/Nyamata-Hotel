@@ -4,10 +4,12 @@ import toast from "react-hot-toast";
 import api from "../lib/api.js";
 import { Button, Card, Input } from "../components/ui.jsx";
 import { useAuth } from "../lib/auth.jsx";
+import { validateForm, formatPhone } from "../lib/validate.js";
 
 export default function Profile() {
   const { user, refresh } = useAuth();
   const [form, setForm] = useState({ fullName:"", phone:"", position:"", branch:"" });
+  const [errs, setErrs] = useState({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -17,8 +19,15 @@ export default function Profile() {
   }, []);
 
   const submit = async (e) => {
-    e.preventDefault(); setSaving(true);
-    try { await api.put("/profile", form); await refresh(); toast.success("Profile updated"); }
+    e.preventDefault();
+    const e2 = validateForm([
+      { key: "fullName", label: "Full name", rules: { name: true } },
+      { key: "phone", label: "Phone", rules: { phone: true } },
+    ], form);
+    setErrs(e2);
+    if (Object.keys(e2).length) return;
+    setSaving(true);
+    try { await api.put("/profile", { ...form, phone: formatPhone(form.phone) }); await refresh(); toast.success("Profile updated"); }
     catch { toast.error("Update failed"); }
     finally { setSaving(false); }
   };
@@ -31,8 +40,8 @@ export default function Profile() {
       </div>
       <Card className="p-6">
         <form onSubmit={submit} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Input label="Full name" value={form.fullName} onChange={(e)=>setForm({...form,fullName:e.target.value})}/>
-          <Input label="Phone" value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})}/>
+          <Input label="Full name" value={form.fullName} error={errs.fullName} onChange={(e)=>setForm({...form,fullName:e.target.value})}/>
+          <Input label="Phone" value={form.phone} error={errs.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} placeholder="07XXXXXXXX"/>
           <Input label="Position" value={form.position} onChange={(e)=>setForm({...form,position:e.target.value})}/>
           <Input label="Branch" value={form.branch} onChange={(e)=>setForm({...form,branch:e.target.value})}/>
           <div className="md:col-span-2 flex justify-end">

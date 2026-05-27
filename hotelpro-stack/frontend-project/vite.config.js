@@ -5,4 +5,11 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": path.resolve(process.cwd(), "src") } },
   server: { port: 5173 },
+  build: {
+    rollupOptions: { output: { manualChunks: { vendor: ["react", "react-dom", "react-router-dom"], ui: ["lucide-react", "react-hot-toast"] } } },
+    target: "es2020",
+    minify: "esbuild",
+    cssMinify: true,
+    sourcemap: false,
+  },
 });
